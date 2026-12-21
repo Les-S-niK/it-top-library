@@ -1,4 +1,3 @@
-
 using Database;
 
 namespace Services;
@@ -12,6 +11,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IBookService, BookService>();
         services.AddScoped<IBookLoanService, BookLoanService>();
         services.AddScoped<IBookRequestService, BookRequestService>();
+        services.AddScoped<IAuthService, AuthService>();
         return services;
     }
 }
