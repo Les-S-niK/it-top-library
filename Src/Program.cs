@@ -1,12 +1,14 @@
-using System.Security.Claims;
-using Microsoft.AspNetCore.Authentication;
+using Database;
+using Endpoints;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
-using Schemas;
-using Security;
+using Microsoft.EntityFrameworkCore;
 using Services;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddDbContext<LibraryContext>(
+    options => options.UseNpgsql(builder.Configuration.GetConnectionString("Postgres")));
 
 builder.Services.AddLibraryServices();
 
@@ -26,14 +28,13 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
             {
                 ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
                 ctx.Response.ContentType = "application/problem+json";
-                return ctx.Response.WriteAsJsonAsync(
-                    new ProblemDetails
-                    {
-                        Status = 401,
-                        Title = "Unauthorized",
-                        Detail = "Authentication is required.",
-                        Instance = ctx.Request.Path
-                    });
+                return ctx.Response.WriteAsJsonAsync(new ProblemDetails
+                {
+                    Status = 401,
+                    Title = "Unauthorized",
+                    Detail = "Authentication is required.",
+                    Instance = ctx.Request.Path,
+                });
             }
             ctx.Response.Redirect(ctx.RedirectUri);
             return Task.CompletedTask;
@@ -50,7 +51,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
                     Status = 403,
                     Title = "Forbidden",
                     Detail = "You do not have permission to perform this action.",
-                    Instance = ctx.Request.Path
+                    Instance = ctx.Request.Path,
                 });
             }
             ctx.Response.Redirect(ctx.RedirectUri);
@@ -72,73 +73,18 @@ builder.Services.ConfigureHttpJsonOptions(o =>
 var app = builder.Build();
 
 app.UseMiddleware<Middleware.ExceptionHandlingMiddleware>();
-
 app.UseAuthentication();
 app.UseAuthorization();
-
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
-app.MapGet("/", () => Results.Text("it-top-library API is running.", "text/plain"));
+app.MapApiEndpoints();
 
-app.MapPost("/api/auth/login", async (LoginDto dto, HttpContext http, IAuthService auth) =>
+using (var scope = app.Services.CreateScope())
 {
-    var result = await auth.LoginAsync(dto);
-    if (result is null)
-    {
-        return Results.Problem(statusCode: StatusCodes.Status401Unauthorized,
-                               title: "Invalid credentials",
-                               detail: "Email or password is incorrect.");
-    }
-
-    var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, result.Id.ToString()),
-                                   new(ClaimTypes.Name, result.Email),
-                                   new(ClaimTypes.Role, result.Role ?? "Client"),
-                                   new(ClaimsPrincipalExtensions.ActorTypeClaim, result.ActorType),
-                                   new(ClaimsPrincipalExtensions.FirstNameClaim, result.FirstName),
-                                   new(ClaimsPrincipalExtensions.LastNameClaim, result.LastName) };
-
-    var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-    var principal = new ClaimsPrincipal(identity);
-
-    await http.SignInAsync(
-        CookieAuthenticationDefaults.AuthenticationScheme, principal,
-        new AuthenticationProperties
-        {
-            IsPersistent = true,
-            ExpiresUtc = DateTimeOffset.UtcNow.AddHours(8)
-        });
-
-    return Results.Ok(new MeDto(result.Id, result.ActorType, result.Email, result.FirstName,
-                                result.LastName, result.Role));
-});
-
-app.MapPost("/api/auth/logout", async (HttpContext http) =>
-{
-    await http.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-    return Results.NoContent();
-});
-
-app.MapGet("/api/auth/me", (ClaimsPrincipal user) =>
-{
-    if (user.Identity?.IsAuthenticated != true)
-    {
-        return Results.Problem(statusCode: StatusCodes.Status401Unauthorized,
-                               title: "Unauthorized", detail: "Authentication is required.");
-    }
-
-    if (!user.TryGetUserId(out var id))
-    {
-        return Results.Problem(statusCode: StatusCodes.Status401Unauthorized,
-                               title: "Unauthorized", detail: "Invalid principal.");
-    }
-
-    return Results.Ok(
-        new MeDto(id, user.GetActorType() ?? "unknown",
-                  user.FindFirstValue(ClaimTypes.Name) ?? string.Empty,
-                  user.FindFirstValue(ClaimsPrincipalExtensions.FirstNameClaim) ?? string.Empty,
-                  user.FindFirstValue(ClaimsPrincipalExtensions.LastNameClaim) ?? string.Empty,
-                  user.GetRole()));
-}).RequireAuthorization("Authenticated");
+    var db = scope.ServiceProvider.GetRequiredService<LibraryContext>();
+    await db.Database.EnsureCreatedAsync();
+    await DbSeeder.SeedAsync(db);
+}
 
 app.Run();
