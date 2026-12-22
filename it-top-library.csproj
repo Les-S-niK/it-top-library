@@ -2,11 +2,19 @@
 
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
+    <AllowMissingPrunePackageData>true</AllowMissingPrunePackageData>
+    <DefaultAppHostRuntimeIdentifier>linux-x64</DefaultAppHostRuntimeIdentifier>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>it_top_library</RootNamespace>
     <UserSecretsId>bea750ee-1a88-4aa0-9f5e-454cc6845d4e</UserSecretsId>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="Tests/**" />
+    <Content Remove="Tests/**" />
+    <None Remove="Tests/**" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />
