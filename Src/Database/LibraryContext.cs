@@ -5,6 +5,8 @@ namespace Database;
 
 public class LibraryContext : DbContext
 {
+    public LibraryContext(DbContextOptions<LibraryContext> options) : base(options) { }
+
     public DbSet<Models.Clients> Clients => Set<Models.Clients>();
     public DbSet<Models.Employees> Employees => Set<Models.Employees>();
     public DbSet<Models.Genres> Genres => Set<Models.Genres>();
@@ -12,18 +14,7 @@ public class LibraryContext : DbContext
     public DbSet<Models.Books> Books => Set<Models.Books>();
     public DbSet<Models.BookRequests> BookRequests => Set<Models.BookRequests>();
     public DbSet<Models.BookLoans> BookLoans => Set<Models.BookLoans>();
-
-    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-    {
-        IConfigurationRoot config = new ConfigurationBuilder()
-                                        .SetBasePath(Directory.GetCurrentDirectory())
-                                        .AddUserSecrets<LibraryContext>(optional: false)
-                                        .Build();
-        Console.WriteLine(config);
-
-        optionsBuilder.UseNpgsql(config.GetConnectionString("Postgres"))
-            .LogTo(Console.WriteLine, LogLevel.Error);
-    }
+    public DbSet<Models.AuditLogs> AuditLogs => Set<Models.AuditLogs>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -34,5 +25,6 @@ public class LibraryContext : DbContext
         modelBuilder.Entity<Models.Books>().ToTable("books");
         modelBuilder.Entity<Models.BookRequests>().ToTable("book_requests");
         modelBuilder.Entity<Models.BookLoans>().ToTable("book_loans");
+        modelBuilder.Entity<Models.AuditLogs>().ToTable("audit_logs");
     }
 }
