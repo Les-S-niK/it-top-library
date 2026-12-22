@@ -1,14 +1,9 @@
-
 namespace Security;
 
-using BCrypt.Net;
 public static class PasswordHasher
 {
-    public static string Hash(string password)
-    {
-        ArgumentNullException.ThrowIfNull(password);
-        return BCrypt.HashPassword(password, workFactor: 12);
-    }
+    public static string Hash(string password) =>
+        BCrypt.Net.BCrypt.HashPassword(password, workFactor: 12);
 
     public static bool Verify(string password, string storedHash)
     {
@@ -17,9 +12,9 @@ public static class PasswordHasher
 
         try
         {
-            return BCrypt.Verify(password, storedHash);
+            return BCrypt.Net.BCrypt.Verify(password, storedHash);
         }
-        catch (SaltParseException)
+        catch (BCrypt.Net.SaltParseException)
         {
             return false;
         }
