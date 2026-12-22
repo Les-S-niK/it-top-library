@@ -109,8 +109,8 @@ public static class DbSeeder
 
         db.Clients.Add(new Clients
         {
-            FirstName = "Иван",
-            LastName = "Петров",
+            FirstName = "Клиент",
+            LastName = "Клиентович",
             PhoneNumber = "+7-900-000-00-01",
             Email = DemoClientEmail,
             HashedPassword = hash,
@@ -119,8 +119,8 @@ public static class DbSeeder
         db.Employees.AddRange(
             new Employees
             {
-                FirstName = "Мария",
-                LastName = "Сидорова",
+                FirstName = "Раб",
+                LastName = "Рабочий",
                 PhoneNumber = "+7-900-000-00-02",
                 Email = DemoEmployeeEmail,
                 HashedPassword = hash,
@@ -129,8 +129,8 @@ public static class DbSeeder
             },
             new Employees
             {
-                FirstName = "Алексей",
-                LastName = "Админов",
+                FirstName = "Админ",
+                LastName = "Админных",
                 PhoneNumber = "+7-900-000-00-03",
                 Email = DemoAdminEmail,
                 HashedPassword = hash,

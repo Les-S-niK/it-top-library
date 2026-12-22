@@ -1,5 +1,11 @@
 "use strict";
-const STATUS_LABELS = ["Ожидает", "Одобрен", "Отклонён", "Отменён"];
+const STATUS_LABELS = [
+    "Ожидает",
+    "Одобрен",
+    "Отклонён",
+    "Отменён",
+    "Возвращен",
+];
 let me = null;
 let tab = "";
 let bannerTimer;
@@ -7,7 +13,13 @@ let bookFormOpen = false;
 let editingBookId = 0;
 let requestStatusFilter = "";
 let loansClientId = 0;
-const bookFilters = { search: "", genreId: 0, authorId: 0, sortBy: "title", sortDir: "asc" };
+const bookFilters = {
+    search: "",
+    genreId: 0,
+    authorId: 0,
+    sortBy: "title",
+    sortDir: "asc",
+};
 const $ = (id) => document.getElementById(id);
 function esc(value) {
     return String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -21,7 +33,9 @@ function banner(message, isError = true) {
     el.className = isError ? "banner error" : "banner ok";
     el.hidden = false;
     window.clearTimeout(bannerTimer);
-    bannerTimer = window.setTimeout(() => { el.hidden = true; }, 5000);
+    bannerTimer = window.setTimeout(() => {
+        el.hidden = true;
+    }, 5000);
 }
 async function api(path, options = {}) {
     const res = await fetch(path, {
@@ -34,7 +48,7 @@ async function api(path, options = {}) {
             const problem = await res.json();
             message = problem.detail || problem.title || message;
         }
-        catch { /* не JSON */ }
+        catch { }
         throw new Error(message);
     }
     if (res.status === 204)
@@ -136,7 +150,8 @@ async function showTab() {
             case "active-loans":
                 await viewActiveLoans();
                 break;
-            default: $("main").innerHTML = "";
+            default:
+                $("main").innerHTML = "";
         }
     }
     catch (e) {
@@ -152,13 +167,17 @@ function renderLogin() {
         <label>Пароль <input type="password" name="password" required></label>
         <button class="btn" type="submit">Войти</button>
       </form>
-      <p class="hint">Демо-аккаунты: client@library.local, employee@library.local,
-        admin@library.local — пароль Password123!</p>
+      <p class="hint">SUS-аккаунты:</p>
+      <p class="hint">client@test.sus, employee@test.sus, admin@test.sus:</p>
+      <p class="hint">Password123!</p>
     </div>`;
     $("login-form").addEventListener("submit", (event) => {
         event.preventDefault();
         const form = event.target;
-        const body = JSON.stringify({ email: field(form, "email"), password: field(form, "password") });
+        const body = JSON.stringify({
+            email: field(form, "email"),
+            password: field(form, "password"),
+        });
         void (async () => {
             try {
                 me = await api("/api/auth/login", { method: "POST", body });
@@ -290,7 +309,9 @@ async function viewBooks(availableOnly) {
             }, "Книга удалена.");
         }));
         if (bookFormOpen) {
-            renderBookForm(genres, authors, editingBookId ? books.find((b) => b.id === editingBookId) ?? null : null);
+            renderBookForm(genres, authors, editingBookId
+                ? (books.find((b) => b.id === editingBookId) ?? null)
+                : null);
         }
     }
 }
@@ -342,23 +363,29 @@ async function viewMyRequests() {
     const list = await api("/api/requests/mine");
     $("main").innerHTML = `
     <h2>Мои запросы</h2>
-    ${list.length ? `
+    ${list.length
+        ? `
       <table>
         <thead><tr><th>№</th><th>Книга</th><th>Кол-во</th><th>Статус</th><th>Создан</th><th></th></tr></thead>
-        <tbody>${list.map((r) => `<tr>
+        <tbody>${list
+            .map((r) => `<tr>
             <td>${r.id}</td>
             <td>${esc(r.bookTitle)}</td>
             <td>${r.quantity}</td>
             <td><span class="status s${r.status}">${STATUS_LABELS[r.status]}</span></td>
             <td>${fmtDate(r.createdAt)}</td>
             <td>${r.status === 0
-        ? `<button class="btn btn-small btn-danger" data-cancel="${r.id}">Отменить</button>` : ""}</td>
-          </tr>`).join("")}</tbody>
+            ? `<button class="btn btn-small btn-danger" data-cancel="${r.id}">Отменить</button>`
+            : ""}</td>
+          </tr>`)
+            .join("")}</tbody>
       </table>`
         : `<div class="card empty">Вы ещё не оставляли запросов.</div>`}`;
     document.querySelectorAll("[data-cancel]").forEach((btn) => btn.addEventListener("click", () => {
         void act(async () => {
-            await api(`/api/requests/${btn.dataset.cancel}/cancel`, { method: "POST" });
+            await api(`/api/requests/${btn.dataset.cancel}/cancel`, {
+                method: "POST",
+            });
         }, "Запрос отменён.");
     }));
 }
@@ -388,15 +415,18 @@ async function viewClients() {
     const clients = await api("/api/clients");
     $("main").innerHTML = `
     <h2>Клиенты</h2>
-    ${clients.length ? `
+    ${clients.length
+        ? `
       <table>
         <thead><tr><th>Имя</th><th>Телефон</th><th>Email</th><th></th></tr></thead>
-        <tbody>${clients.map((c) => `<tr>
+        <tbody>${clients
+            .map((c) => `<tr>
             <td>${esc(c.firstName + " " + c.lastName)}</td>
             <td>${esc(c.phoneNumber)}</td>
             <td>${esc(c.email)}</td>
             <td><button class="btn btn-small" data-loans="${c.id}">Книги на руках</button></td>
-          </tr>`).join("")}</tbody>
+          </tr>`)
+            .join("")}</tbody>
       </table>`
         : `<div class="card empty">Клиентов нет.</div>`}`;
     document.querySelectorAll("[data-loans]").forEach((btn) => btn.addEventListener("click", () => {
@@ -420,21 +450,26 @@ async function viewRequests() {
       <label>Статус <select name="status">${statusOptions()}</select></label>
       <button class="btn" type="submit">Показать</button>
     </form>
-    ${list.length ? `
+    ${list.length
+        ? `
       <table>
         <thead><tr><th>№</th><th>Клиент</th><th>Книга</th><th>Кол-во</th><th>Статус</th><th>Создан</th><th></th></tr></thead>
-        <tbody>${list.map((r) => `<tr>
+        <tbody>${list
+            .map((r) => `<tr>
             <td>${r.id}</td>
             <td>${esc(r.clientName)}</td>
             <td>${esc(r.bookTitle)}</td>
             <td>${r.quantity}</td>
             <td><span class="status s${r.status}">${STATUS_LABELS[r.status]}</span></td>
             <td>${fmtDate(r.createdAt)}</td>
-            <td>${r.status === 0 ? `<div class="row-actions">
+            <td>${r.status === 0
+            ? `<div class="row-actions">
                 <button class="btn btn-small" data-approve="${r.id}">Одобрить</button>
                 <button class="btn btn-small btn-danger" data-reject="${r.id}">Отклонить</button>
-              </div>` : ""}</td>
-          </tr>`).join("")}</tbody>
+              </div>`
+            : ""}</td>
+          </tr>`)
+            .join("")}</tbody>
       </table>`
         : `<div class="card empty">Запросов нет.</div>`}`;
     $("req-filter").addEventListener("submit", (event) => {
@@ -442,14 +477,20 @@ async function viewRequests() {
         requestStatusFilter = field(event.target, "status");
         void showTab();
     });
-    document.querySelectorAll("[data-approve]").forEach((btn) => btn.addEventListener("click", () => {
+    document
+        .querySelectorAll("[data-approve]")
+        .forEach((btn) => btn.addEventListener("click", () => {
         void act(async () => {
-            await api(`/api/requests/${btn.dataset.approve}/approve`, { method: "POST" });
+            await api(`/api/requests/${btn.dataset.approve}/approve`, {
+                method: "POST",
+            });
         }, "Запрос одобрен, книги выданы.");
     }));
     document.querySelectorAll("[data-reject]").forEach((btn) => btn.addEventListener("click", () => {
         void act(async () => {
-            await api(`/api/requests/${btn.dataset.reject}/reject`, { method: "POST" });
+            await api(`/api/requests/${btn.dataset.reject}/reject`, {
+                method: "POST",
+            });
         }, "Запрос отклонён.");
     }));
 }
@@ -460,7 +501,9 @@ async function viewActiveLoans() {
     ${list.length ? loansTable(list, true) : `<div class="card empty">Все книги сданы.</div>`}`;
     document.querySelectorAll("[data-return]").forEach((btn) => btn.addEventListener("click", () => {
         void act(async () => {
-            await api(`/api/loans/${btn.dataset.return}/return`, { method: "POST" });
+            await api(`/api/loans/${btn.dataset.return}/return`, {
+                method: "POST",
+            });
         }, "Возврат подтверждён, количество обновлено.");
     }));
 }
@@ -468,15 +511,18 @@ function loansTable(list, withReturn) {
     return `
     <table>
       <thead><tr><th>Книга</th><th>Клиент</th><th>Кол-во</th><th>Выдана</th><th>Сотрудник</th><th></th></tr></thead>
-      <tbody>${list.map((l) => `<tr>
+      <tbody>${list
+        .map((l) => `<tr>
           <td>${esc(l.bookTitle)}</td>
           <td>${esc(l.clientName)}</td>
           <td>${l.quantity}</td>
           <td>${fmtDate(l.issuedAt)}</td>
           <td>${esc(l.employeeName)}</td>
           <td>${withReturn
-        ? `<button class="btn btn-small" data-return="${l.id}">Подтвердить возврат</button>` : ""}</td>
-        </tr>`).join("")}</tbody>
+        ? `<button class="btn btn-small" data-return="${l.id}">Подтвердить возврат</button>`
+        : ""}</td>
+        </tr>`)
+        .join("")}</tbody>
     </table>`;
 }
 void start();

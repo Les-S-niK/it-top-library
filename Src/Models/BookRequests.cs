@@ -14,4 +14,4 @@ public class BookRequests : BaseModel
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
 
-public enum RequestStatus { Pending, Approved, Rejected, Cancelled }
+public enum RequestStatus { Pending, Approved, Rejected, Cancelled, Returned }
