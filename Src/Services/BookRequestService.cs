@@ -26,17 +26,19 @@ public class BookRequestService(LibraryContext db) : IBookRequestService
     }
 
     public async Task<List<BookRequestDto>> GetByClientAsync(uint clientId) =>
-        await Project(
-            db.BookRequests.Where(r => r.ClientId == clientId).OrderByDescending(r => r.CreatedAt))
+        await Project(db.BookRequests.Where(r => r.ClientId == clientId)
+                         .OrderByDescending(r => r.CreatedAt))
             .ToListAsync();
 
     public async Task<BookRequestDto> CreateAsync(uint clientId, BookRequestCreateDto dto)
     {
         if (dto.Quantity == 0)
-            throw new InvalidOperationException("Quantity must be greater than zero.");
+            throw new ArgumentException("Quantity must be greater than zero.");
+        if (!await db.Clients.AnyAsync(c => c.Id == clientId))
+            throw new KeyNotFoundException("Client not found.");
 
         var book = await db.Books.FirstOrDefaultAsync(b => b.Id == dto.BookId) ??
-                   throw new InvalidOperationException("Book not found.");
+                   throw new KeyNotFoundException("Book not found.");
         if (book.Quantity < dto.Quantity)
             throw new InvalidOperationException("Not enough books in stock.");
 
@@ -47,11 +49,6 @@ public class BookRequestService(LibraryContext db) : IBookRequestService
             Quantity = dto.Quantity,
             Status = RequestStatus.Pending,
         };
-
-        var clientExists = await db.Clients.AnyAsync(c => c.Id == clientId);
-        if (!clientExists)
-            throw new InvalidOperationException("Client not found.");
-
         db.BookRequests.Add(request);
         await db.SaveChangesAsync();
         return await Project(db.BookRequests.Where(r => r.Id == request.Id)).FirstAsync();

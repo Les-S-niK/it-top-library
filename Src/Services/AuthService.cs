@@ -25,7 +25,6 @@ public class AuthService(LibraryContext db) : IAuthService
 
         var employee =
             await db.Employees.AsNoTracking().FirstOrDefaultAsync(e => e.Email.ToLower() == email);
-
         if (employee is not null && PasswordHasher.Verify(dto.Password, employee.HashedPassword))
         {
             var role = employee.Role == EmployeeRole.Admin ? "Admin" : "Employee";
@@ -35,12 +34,9 @@ public class AuthService(LibraryContext db) : IAuthService
 
         var client =
             await db.Clients.AsNoTracking().FirstOrDefaultAsync(c => c.Email.ToLower() == email);
-
         if (client is not null && PasswordHasher.Verify(dto.Password, client.HashedPassword))
-        {
             return new AuthResult(client.Id, "client", client.Email, client.FirstName,
                                   client.LastName, "Client");
-        }
 
         return null;
     }

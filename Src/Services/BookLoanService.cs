@@ -29,8 +29,10 @@ public class BookLoanService(LibraryContext db) : IBookLoanService
     public async Task<BookLoanDto?> ReturnAsync(uint loanId)
     {
         var loan = await db.BookLoans.Include(l => l.Book).FirstOrDefaultAsync(l => l.Id == loanId);
-        if (loan is null || loan.ReturnedAt is not null)
+        if (loan is null)
             return null;
+        if (loan.ReturnedAt is not null)
+            throw new InvalidOperationException("This copy has already been returned.");
 
         loan.ReturnedAt = DateTime.UtcNow;
         loan.Book.Quantity += loan.Quantity;
