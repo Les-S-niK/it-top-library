@@ -25,14 +25,17 @@ public class ExceptionHandlingMiddleware(RequestDelegate next,
         var (status, title, detail) = ex switch
         {
             InvalidOperationException ioe =>
-                (StatusCodes.Status400BadRequest, "Business rule violation", ioe.Message),
+                (StatusCodes.Status409Conflict, "Conflict", ioe.Message),
             ArgumentException ae =>
                 (StatusCodes.Status400BadRequest, "Invalid argument", ae.Message),
-            KeyNotFoundException knf => (StatusCodes.Status404NotFound, "Not found", knf.Message),
-            UnauthorizedAccessException => (StatusCodes.Status403Forbidden, "Forbidden",
-                                            "You do not have permission to perform this action."),
-            _ => (StatusCodes.Status500InternalServerError, "Internal server error",
-                  "An unexpected error occurred.")
+            KeyNotFoundException knf =>
+                (StatusCodes.Status404NotFound, "Not found", knf.Message),
+            UnauthorizedAccessException =>
+                (StatusCodes.Status403Forbidden, "Forbidden",
+                 "You do not have permission to perform this action."),
+            _ =>
+                (StatusCodes.Status500InternalServerError, "Internal server error",
+                 "An unexpected error occurred.")
         };
 
         if (status >= 500)
@@ -54,7 +57,7 @@ public class ExceptionHandlingMiddleware(RequestDelegate next,
             Status = status,
             Title = title,
             Detail = detail,
-            Instance = context.Request.Path
+            Instance = context.Request.Path,
         };
         problem.Extensions["traceId"] = context.TraceIdentifier;
 
