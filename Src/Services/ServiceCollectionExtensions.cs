@@ -10,6 +10,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IBookRequestService, BookRequestService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IAuditService, AuditService>();
+        services.AddScoped<IAdminService, AdminService>();
         return services;
     }
 }

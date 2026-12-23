@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Mvc;
 using Models;
 using Schemas;
 using Security;
@@ -17,6 +18,7 @@ public static class ApiEndpoints
         MapClients(app);
         MapRequests(app);
         MapLoans(app);
+        MapAdmins(app);
     }
 
     private static void MapAuth(WebApplication app)
@@ -143,29 +145,24 @@ public static class ApiEndpoints
     }
     private static void MapAdmins(WebApplication app)
     {
-        app.MapDelete("/api/admins", async (DeleteEmployeeDTO dto, IAdminService admins) =>
+        app.MapGet("/api/admins", async (IAdminService admins) =>
+            Results.Ok(await admins.GetAllAsync())).RequireAuthorization("AdminOnly");
+
+        app.MapPost("/api/admins", async (CreateEmployeeDTO dto, ClaimsPrincipal user,
+                                          IAdminService admins, IAuditService audit) =>
         {
-            try
-            {
-                await admins.DeleteEmployee(dto.Id);
-            }
-            catch
-            {
-                Results.NotFound();
-            }
-            return Results.Ok();
+            var employee = await admins.CreateEmployee(dto);
+            await audit.LogAsync("employee", user.GetUserId(), "employee_create", "Employee",
+                                 employee.Id, employee.Email);
+            return Results.Created($"/api/admins/{employee.Id}", employee);
         }).RequireAuthorization("AdminOnly");
 
-        app.MapPatch("/api/admins", async (ChangeEmployeeRoleDTO dto, IAdminService admins) =>
+        app.MapDelete("/api/admins", async ([FromBody] DeleteEmployeeDTO dto, ClaimsPrincipal user,
+                                            IAdminService admins, IAuditService audit) =>
         {
-            try
-            {
-                await admins.ChangeEmployeeRole(dto.Id, dto.newRole);
-            }
-            catch
-            {
-                Results.NotFound();
-            }
+            await admins.DeleteEmployee(dto.Id);
+            await audit.LogAsync("employee", user.GetUserId(), "employee_delete", "Employee",
+                                 dto.Id);
             return Results.Ok();
         }).RequireAuthorization("AdminOnly");
     }
