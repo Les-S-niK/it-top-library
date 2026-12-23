@@ -42,18 +42,19 @@ async function api(path, options = {}) {
         headers: { "Content-Type": "application/json" },
         ...options,
     });
+    const text = (await res.text()).trim();
     if (!res.ok) {
         let message = `Ошибка ${res.status}`;
         try {
-            const problem = await res.json();
-            message = problem.detail || problem.title || message;
+            const problem = text ? JSON.parse(text) : null;
+            message = problem?.detail || problem?.title || message;
         }
         catch { }
         throw new Error(message);
     }
-    if (res.status === 204)
+    if (!text)
         return undefined;
-    return (await res.json());
+    return JSON.parse(text);
 }
 async function act(task, message) {
     try {

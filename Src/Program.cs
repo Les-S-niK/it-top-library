@@ -88,3 +88,6 @@ using (var scope = app.Services.CreateScope())
 }
 
 app.Run();
+
+// Нужно для WebApplicationFactory<Program> в тестах (Tests/).
+public partial class Program { }

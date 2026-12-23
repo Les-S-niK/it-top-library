@@ -163,7 +163,7 @@ public static class ApiEndpoints
             await admins.DeleteEmployee(dto.Id);
             await audit.LogAsync("employee", user.GetUserId(), "employee_delete", "Employee",
                                  dto.Id);
-            return Results.Ok();
+            return Results.NoContent();
         }).RequireAuthorization("AdminOnly");
     }
     private static void MapRequests(WebApplication app)

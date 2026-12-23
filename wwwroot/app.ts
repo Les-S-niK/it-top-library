@@ -129,16 +129,18 @@ async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
     headers: { "Content-Type": "application/json" },
     ...options,
   });
+  const text = (await res.text()).trim();
   if (!res.ok) {
     let message = `Ошибка ${res.status}`;
     try {
-      const problem = await res.json();
-      message = problem.detail || problem.title || message;
+      const problem: { detail?: string; title?: string } | null =
+        text ? JSON.parse(text) : null;
+      message = problem?.detail || problem?.title || message;
     } catch { }
     throw new Error(message);
   }
-  if (res.status === 204) return undefined as unknown as T;
-  return (await res.json()) as T;
+  if (!text) return undefined as unknown as T; // 204 / пустое тело
+  return JSON.parse(text) as T;
 }
 
 async function act(task: () => Promise<void>, message: string): Promise<void> {
