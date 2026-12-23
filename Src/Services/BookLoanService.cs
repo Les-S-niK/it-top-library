@@ -34,8 +34,16 @@ public class BookLoanService(LibraryContext db) : IBookLoanService
         if (loan.ReturnedAt is not null)
             throw new InvalidOperationException("This copy has already been returned.");
 
+        var bookRequest = await db.BookRequests.FirstOrDefaultAsync(
+            req => req.BookId == loan.BookId && req.ClientId == req.ClientId);
+        if (bookRequest is null)
+        {
+            return null;
+        }
+
         loan.ReturnedAt = DateTime.UtcNow;
         loan.Book.Quantity += loan.Quantity;
+        bookRequest.Status = Models.RequestStatus.Returned;
         await db.SaveChangesAsync();
 
         return await Project(db.BookLoans.Where(l => l.Id == loanId)).FirstOrDefaultAsync();

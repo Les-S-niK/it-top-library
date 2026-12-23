@@ -141,7 +141,34 @@ public static class ApiEndpoints
             return client is null ? NotFound("Client not found.") : Results.Ok(client);
         }).RequireAuthorization("StaffOnly");
     }
+    private static void MapAdmins(WebApplication app)
+    {
+        app.MapDelete("/api/admins", async (DeleteEmployeeDTO dto, IAdminService admins) =>
+        {
+            try
+            {
+                await admins.DeleteEmployee(dto.Id);
+            }
+            catch
+            {
+                Results.NotFound();
+            }
+            return Results.Ok();
+        }).RequireAuthorization("AdminOnly");
 
+        app.MapPatch("/api/admins", async (ChangeEmployeeRoleDTO dto, IAdminService admins) =>
+        {
+            try
+            {
+                await admins.ChangeEmployeeRole(dto.Id, dto.newRole);
+            }
+            catch
+            {
+                Results.NotFound();
+            }
+            return Results.Ok();
+        }).RequireAuthorization("AdminOnly");
+    }
     private static void MapRequests(WebApplication app)
     {
         app.MapPost("/api/requests",
