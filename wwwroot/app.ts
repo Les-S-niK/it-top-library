@@ -35,6 +35,16 @@ interface Client {
   email: string;
 }
 
+interface Employee {
+  id: number;
+  firstName: string;
+  lastName: string;
+  phoneNumber: string;
+  email: string;
+  inn: string;
+  role: string;
+}
+
 interface BookRequest {
   id: number;
   clientId: number;
@@ -200,13 +210,16 @@ function tabsForRole(): { id: string; label: string }[] {
       { id: "my-loans", label: "Мои книги на руках" },
     ];
   }
-  return [
+  const tabs = [
     { id: "clients", label: "Клиенты" },
     { id: "books", label: "Книги" },
     { id: "free-books", label: "Свободные" },
     { id: "active-loans", label: "На руках" },
     { id: "requests", label: "Запросы" },
   ];
+  if (me!.role === "Admin")
+    tabs.push({ id: "employees", label: "Сотрудники" });
+  return tabs;
 }
 
 async function showTab(): Promise<void> {
@@ -232,6 +245,9 @@ async function showTab(): Promise<void> {
         break;
       case "active-loans":
         await viewActiveLoans();
+        break;
+      case "employees":
+        await viewEmployees();
         break;
       default:
         $("main").innerHTML = "";
@@ -555,6 +571,76 @@ async function viewClients(): Promise<void> {
     btn.addEventListener("click", () => {
       loansClientId = Number(btn.dataset.loans);
       void showTab();
+    }),
+  );
+}
+
+async function viewEmployees(): Promise<void> {
+  const list = await api<Employee[]>("/api/admins");
+  $("main").innerHTML = `
+    <h2>Сотрудники</h2>
+    <form class="card" id="employee-form">
+      <h3>Новый сотрудник</h3>
+      <div class="filters">
+        <label>Имя <input name="firstName" required></label>
+        <label>Фамилия <input name="lastName" required></label>
+        <label>Телефон <input name="phoneNumber" required></label>
+        <label>Email <input name="email" type="email" required></label>
+        <label>Пароль <input name="password" type="text" required></label>
+        <label>ИНН <input name="inn" required></label>
+        <button class="btn" type="submit">Добавить</button>
+      </div>
+      <p class="hint">Новый сотрудник получит роль «Сотрудник» и сможет войти сразу после создания.</p>
+    </form>
+    ${list.length
+      ? `
+      <table>
+        <thead><tr><th>Имя</th><th>Телефон</th><th>Email</th><th>ИНН</th><th>Роль</th><th></th></tr></thead>
+        <tbody>${list
+        .map(
+          (e) => `<tr>
+            <td>${esc(e.lastName + " " + e.firstName)}</td>
+            <td>${esc(e.phoneNumber)}</td>
+            <td>${esc(e.email)}</td>
+            <td>${esc(e.inn)}</td>
+            <td><span class="status ${e.role === "Admin" ? "s1" : "s3"}">${e.role === "Admin" ? "Админ" : "Сотрудник"}</span></td>
+            <td>${e.id === me!.id
+              ? `<span class="hint">Это вы</span>`
+              : `<button class="btn btn-small btn-danger" data-del-empl="${e.id}">Удалить</button>`
+            }</td>
+          </tr>`,
+        )
+        .join("")}</tbody>
+      </table>`
+      : `<div class="card empty">Сотрудников нет.</div>`
+    }`;
+
+  $("employee-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const form = event.target as HTMLFormElement;
+    const body = JSON.stringify({
+      firstName: field(form, "firstName"),
+      lastName: field(form, "lastName"),
+      phoneNumber: field(form, "phoneNumber"),
+      email: field(form, "email"),
+      password: field(form, "password"),
+      inn: field(form, "inn"),
+    });
+    void act(async () => {
+      await api("/api/admins", { method: "POST", body });
+      form.reset();
+    }, "Сотрудник добавлен.");
+  });
+
+  document.querySelectorAll<HTMLButtonElement>("[data-del-empl]").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      const employee = list.find((e) => e.id === Number(btn.dataset.delEmpl))!;
+      if (!window.confirm(`Удалить сотрудника «${employee.lastName} ${employee.firstName}»? Все записи о выданных им книгах будут удалены.`))
+        return;
+      const body = JSON.stringify({ id: employee.id });
+      void act(async () => {
+        await api("/api/admins", { method: "DELETE", body });
+      }, "Сотрудник удалён.");
     }),
   );
 }
